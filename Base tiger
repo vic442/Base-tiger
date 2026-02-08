@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+import "@openzeppelin/contracts/access/Ownable.sol";
+
+/**
+ * @title BaseTigerToken
+ * @dev The first apex predator on the Base L2.
+ */
+contract BaseTiger is ERC20, Ownable {
+    uint256 public constant JUNGLE_FEE = 1; // 1% Hunting Fee
+    address public huntingGround; // Staking pool or community treasury
+
+    constructor(address _pool) ERC20("Base Tiger", "TIGER") Ownable(msg.sender) {
+        huntingGround = _pool;
+        // Minting 1.2 Billion TIGER (Aligning with real project supplies)
+        _mint(msg.sender, 1_200_000_000 * 10**decimals());
+    }
+
+    /**
+     * @dev Custom transfer that diverts a "Jungle Fee" to the community pool.
+     */
+    function _update(address from, address to, uint256 amount) internal virtual override {
+        if (from != address(0) && to != address(0) && from != owner() && to != owner()) {
+            uint256 fee = (amount * JUNGLE_FEE) / 100;
+            super._update(from, huntingGround, fee);
+            super._update(from, to, amount - fee);
+        } else {
+            super._update(from, to, amount);
+        }
+    }
+
+    function setHuntingGround(address _newPool) external onlyOwner {
+        huntingGround = _newPool;
+    }
+}
